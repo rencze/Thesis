@@ -1,26 +1,56 @@
-# Barangay complaint classification
+# Thesis Manuscript
 
-Reproduce the controlled synthetic text-classification experiment. The input is 24,000 synthetic complaint narratives with predefined train, validation and test assignments. Labels describe textual reporting intent. Incident truth and complainant identity were not independently verified.
+**Title:** An NLP-Based Complaint Classification System for Barangay Reporting with Human-in-the-Loop Learning  
+**Authors:** Lawrence B. Gonzaga and Warren Dominic S. Badong  
+**Institution:** Ateneo de Davao University, School of Arts and Sciences
 
-## Installation and minimal example (Windows PowerShell)
+## Active corpus
 
-Use Python 3.13.5. From a writable directory:
+The active modeling release is the curated Davao City multi-platform corpus, `n = 600`, with `200 Valid`, `200 Suspicious`, and `200 Spam` records. The aligned cross-validation map contains 478 canonical groups. Labels are curated matrix reference labels, not independently verified annotations from barangay officials. Use only `Data Preparatory/Davao_Complaints_Matrix_Clean_Release_600.csv` and `Data Preparatory/Davao_CV_Group_Map_Clean_600.csv` for the documented experiments; the restricted master file is not part of this workflow.
 
-    git clone https://github.com/rencze/Thesis
-    cd Thesis
-    python -m venv .venv
-    .\.venv\Scripts\python -m pip install -r requirements.txt
-    .\.venv\Scripts\python example.py
+## Reproducible environment
 
-The example fits 90 training rows to check the installation. It does not report benchmark performance.
+The pinned reference environment is Python `3.13.5`, scikit-learn `1.8.0`, pandas `3.0.2`, NumPy `2.4.4`, SciPy `1.17.1`, and joblib `1.5.3`. Install the project dependencies from the repository root in PowerShell:
 
-## Reproduce the experiment
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+py -3.13 -m pip install -r Prototype\requirements.txt
+```
 
-    .\.venv\Scripts\python train_models.py
-    .\.venv\Scripts\python training_grid.py
+The experiment uses `random_state=42`; the methodology chapter records the SHA-256 dataset digests and split protocol.
 
-The first command fits the two fixed models, saves model bundles, predictions, class metrics, paired McNemar comparison, charts and an environment summary under models/, results/, figures/ and reports/. The second command runs a separate training-only grouped sensitivity analysis. Run in a fresh checkout to preserve prior outputs. No GPU or website account is required.
+## Minimal experiment
 
-## Data and interpretation
+From the repository root, run the end-to-end offline pipeline:
 
-The input is dataset/Barangay_Complaint_Dataset.csv, SHA-256 432eec75a32df2d5db4c20efd7c9d703360b7fcc19cf9a610d123370ed581c58. Use complaint_text as input and label as the target. Both models use the same word unigram/bigram vocabulary fitted only on training text. The 19,200/2,400/2,400 split is disjoint by scenario group and family ID. Class and language balance is designed; authentic resident performance and improvements from human-feedback retraining remain unevaluated.
+```powershell
+py -3.13 experiments\run_pipeline.py
+```
+
+The script reads the clean release and aligned group map, runs the documented group-aware model comparisons and offline replay simulation, and writes its living report and production bundle under `experiments/`.
+
+## Prototype API
+
+The FastAPI application is `Prototype/main.py`. After installing requirements, start the local API in PowerShell:
+
+```powershell
+Set-Location Prototype
+py -3.13 -m uvicorn main:app --reload
+```
+
+From the repository root, run the API workflow suite with:
+
+```powershell
+py -3.13 -m pytest -p no:cacheprovider Prototype
+```
+
+The recorded verification is **4 passed**. It covers API workflow behavior; it is not browser usability or field-deployment evidence. The prototype keeps `auto_discard=False` and retains the model prediction separately from reviewer labels and case status.
+
+## Manuscript build
+
+`main.tex` is the LaTeX root, `chapters/` contains Chapters 1--5, and `references.bib` contains the cited references. With MiKTeX or another LaTeX distribution providing `pdflatex` and `bibtex`, build from `Manuscript/` using the standard sequence `pdflatex main.tex`, `bibtex main`, then `pdflatex main.tex` twice.
+
+## Repository
+
+Project repository: [https://github.com/rencze/Thesis](https://github.com/rencze/Thesis)

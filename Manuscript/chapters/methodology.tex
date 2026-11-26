@@ -1,0 +1,618 @@
+\chapter{Methodology}
+\section{Research Design and System Overview}
+This study adopts a developmental and experimental research design for an NLP-based complaint classification system for barangay reporting with human-in-the-loop learning. The developmental component concerns the design of a multilingual complaint screening application that supports the administrative intake, review, referral, and tracking of citizen reports. The experimental component evaluates a supervised text classifier using a curated Davao City corpus and a group-aware validation procedure. Corpus construction, integrity audits, and the offline classifier evaluation are complete for this milestone. The batch-feedback experiment is a controlled offline replay simulation using curated reference labels; it is not independent human annotation or evidence of live administrative feedback. Independent human annotation and deployed system testing have not been completed. This methods chapter states the procedures and does not report the model outcomes.
+Milestone 1 documents the corpus and leakage controls that support Specific Objective 2; that descriptive milestone alone does not establish classifier effectiveness, completion of the system workflow (Objective 1), improvement from actual administrative feedback (Objective 3), or reduced manual validation workload (Objective 4). The separate Milestone 4 model evaluation reports held-out classification estimates. The controlled replay simulation uses curated reference labels and therefore does not establish improvement from actual human feedback.
+The study addresses the classification of written reports in Bisaya (Cebuano), Filipino (Tagalog), English, and naturally code-switched combinations of these languages. Term frequency--inverse document frequency (TF-IDF) is used to convert complaint text into sparse numerical representations, and a linear support vector classifier (LinearSVC) is proposed to assign one of three operational labels: Valid, Suspicious, or Spam. The proposed system combines these predictions with an administrative review process rather than allowing the classifier to determine the factual truth of complaints or automatically impose a final administrative decision.
+The geographic scope of the corpus is Davao City. The barangay reporting system is a prototype for local complaint intake and is not evidence of deployment in a particular barangay. The corpus contains citywide and barangay-level observations rather than an exhaustive census of any one barangay. Reports that involve public utilities, transportation, environmental enforcement, or regulated public-facing facilities may require referral to the appropriate agency rather than direct resolution by barangay personnel. Classification therefore concerns intake suitability and routing, not a determination that the barangay has exclusive legal authority over the reported issue.
+The proposed architecture comprises five functional components: a citizen-facing submission interface; a text preprocessing and feature extraction component; a LinearSVC inference component; an administrative review and state-management component; and a versioned feedback repository for controlled retraining. The submission interface preserves the original narrative. The NLP component processes only that narrative. The administrative component presents the predicted label, decision margin, and any separately supplied location or supporting information for review. A reviewer may confirm or change the prediction, request clarification, or refer the report. Validated corrections are stored separately from unreviewed predictions. The study will evaluate the classification component independently of any eventual assessment of administrative workflow efficiency.
+\section{Corpus Construction and Multi-Platform Data Curation}
+\subsection{Corpus scope and unit of analysis}
+A purposive, quota-balanced collection strategy was adopted because the study required examples of all three operational outcomes and an accessible source trail. The resulting corpus comprises 600 stored narratives in 12 batches, with record identifiers 2 through 601. Record 1 is the CSV header rather than a data record. The unit of analysis is one stored textual submission, public comment, review, petition excerpt, or firsthand quotation. A news article may supply more than one distinct citizen excerpt, but the article itself is not treated as a citizen complaint. Multiple excerpts sharing a source or incident are grouped to reduce leakage during evaluation.
+The modeling copy is \texttt{Davao\_Complaints\_Matrix\_Clean\_Release\_600.csv}. The corpus is a constructed benchmark of publicly available texts, not a sample drawn randomly from barangay office submissions. It contains 600 rows in five recorded source-platform categories: Reddit, \path{News_Citizen_Comment}, Public\_Review, Public\_Forum, and Change\_org. The \texttt{Source} field contains 534 distinct stored values; this is not a count of unique speakers, incidents, or platforms. The study does not establish the absence of other public complaint datasets and does not claim that the records were submitted through an actual barangay reporting application.
+The collection drew from Reddit, news publications and independent reports quoting citizens, public facility reviews, public discussion forums, and public petitions. Source access was intended to rely on already published material without requesting nonpublic government complaint files or access to restricted systems. The final dataset has no dedicated publication-date field. A reproducible search for English month-name/day/year strings in \texttt{Review flags} identified explicit date mentions in 200 records, ranging from February 22, 2007 (records 431 and 432) to September 28, 2026 (record 506, petition creation). These are the observed bounds of explicit date mentions under that extraction rule, not a verified full-corpus publication interval. Some dates describe visits, article publication, or petition creation rather than the occurrence of the reported issue. The remaining records cannot be assigned a reliable date from that rule alone. No exact date range for all 600 records can be certified from the available schema.
+\subsection{Operational classification definitions}
+Valid (n = 200) denotes an in-scope civic complaint or firsthand observation containing sufficient contextual information to support ordinary administrative review or referral. The required indicators are an identifiable public or regulated civic issue, a location within Davao City, and an actionable geographic or operational anchor such as a street, barangay, purok, transport route, public facility, or specific affected infrastructure. Examples include drainage obstruction, recurrent flooding, water or electricity interruptions, waste accumulation, damaged pedestrian infrastructure, and captive-animal welfare concerns. An explicit request for assistance is not necessary if the report clearly communicates a defect that warrants administrative attention. A Valid label does not establish factual truth or regulatory violation.
+Suspicious (n = 200) denotes a plausible civic complaint that requires additional clarification, particularly regarding the location, affected service area, facility component, or identifiable incident. For example, a report of recurrent power outages without an affected feeder or barangay, or a transportation delay without a named route, may require clarification before dispatch. The label does not imply malicious intent, dishonesty, or fraud. General personal preferences without a civic problem do not qualify merely because they mention an inconvenience.
+Spam (n = 200) denotes submissions unsuitable for the target intake scope, including advertisements, sales, unrelated discussions, and clearly out-of-jurisdiction reports. Hard negatives are intentionally retained: these are genuine-sounding complaints that fall outside Davao City and could be mistaken for in-scope complaints if the classifier relied only on problem-related keywords. The corpus contains examples concerning Samal (record 99), Cagayan de Oro (records 506 and 555), Cebu City (record 553), and Iloilo City (record 554). These labels express the prototype's operational jurisdiction, not the legitimacy of the underlying complaint. An unclear geographic location is not equivalent to a confirmed outside-city location; when the civic concern is plausible but location remains uncertain, Suspicious is the intended outcome.
+\subsection{Inclusion, exclusion, and curation procedure}
+The intended collection protocol prioritized firsthand accounts written or spoken by citizens and visitors. News items were used as carriers of citizen testimony; government statements, agency advisories, institutional press releases, and quotations made solely in an official capacity were excluded from complaint collection. Private interpersonal debt disputes, private internal homeowners' association matters, and unrelated commercial customer-support issues were excluded from the civic target classes. Private ownership of an affected facility was not an automatic exclusion when the complaint implicated a public right-of-way or a regulated public-facing concern. Known resolved issues were excluded when no continuing defect was described. Historical reports were accepted when the problem remained unresolved at publication, not on the assumption that it persists at present.
+Text was retained in its published language, including spelling, punctuation, and code-switching, rather than translated into English. Publisher-supplied editorial brackets and ellipses were retained where present, and the distinction between a stored excerpt and a complete narrative was documented. The audit sought distinct speakers and excluded known repeated excerpts from the same speaker or incident. Speaker uniqueness across unrelated anonymized sources cannot be proven, and the file contains cases whose original spoken language or upstream source remains unverified. Accordingly, these are collection criteria rather than a guarantee of universal compliance. Name redactions in three complaint texts also mean that the cleaned modeling corpus is not entirely unaltered verbatim text.
+Collection proceeded through iterative batches. Candidate texts were screened against the operational definitions, checked against available sources and existing records, assigned provisional labels, and submitted for approval. The audit history documents acceptance, rejection, relabeling, replacement of duplicates, and preservation of grouping references. Early batches were dominated by Reddit, and later batches increased the use of news reports, reviews, forums, and petitions. The Reddit quota was frozen at 349 records and the Spam quota at 200 records; no further records from those locked categories were collected once the applicable quota was reached. Later passes deliberately targeted remaining Valid and Suspicious slots. Candidate shortfalls were left open rather than filled with invented text. The final matrix retains prior, provisional, and final labels and associated reasons for traceability.
+The exact batch distributions in the final file are shown in Table 3.4 below. Batch 1 contains 49 records, Batches 2--11 contain 50 each, and Batch 12 contains 51. These are the actual final batch sizes, rather than an assumed 50 records per batch. The approvals in the audit history establish dataset curation decisions, not independent dual-annotator validation. The equal class quotas (200 per class) result from purposive curation; they are not estimates of population prevalence. This Milestone 1 data description applies no SMOTE, synthetic text generation, or record-level oversampling. Because the clean release is already class-balanced, no rebalancing is specified. Any future resampling or class weighting, if justified, must be fitted only inside each outer training partition, preserve \texttt{group\_id}, and exclude all outer-validation records and groups. SMOTE on TF-IDF vectors would create synthetic feature vectors, not validated complaint texts, and would not add records to this corpus.
+\subsection{Source platform and civic domain distributions}
+Table 3.1 presents the exact cross-tabulation of \texttt{Platform} and \texttt{Final matrix label}. The percentages use all 600 records as the denominator.
+\setcounter{table}{0}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/6-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/6-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/6-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/6-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/6-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/6-6pt\relax}@{}}
+\caption{Distribution of records by source platform and classification}\\
+\label{tab:3-58}\\
+\toprule
+Platform & Valid & Sus\discretionary{}{}{}picious & Spam & Total & Share (\%) \\
+\midrule
+\endfirsthead
+\toprule
+Platform & Valid & Sus\discretionary{}{}{}picious & Spam & Total & Share (\%) \\
+\midrule
+\endhead
+\midrule
+\multicolumn{6}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Reddit & 42 & 116 & 191 & 349 & 58.17\% \\
+\path{News_Citizen_Comment} & 119 & 53 & 0 & 172 & 28.67\% \\
+Public\_Review & 36 & 16 & 0 & 52 & 8.67\% \\
+Public\_Forum & 2 & 15 & 2 & 19 & 3.17\% \\
+Change\_org & 1 & 0 & 7 & 8 & 1.33\% \\
+Total & 200 & 200 & 200 & 600 & 100.00\% \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+Note. Values are computed from the clean release. Individual percentages are rounded independently. \path{News_Citizen_Comment} includes published citizen quotations and independent firsthand reports; Public\_Review consists of public facility reviews. The distribution is not proportional to actual complaint volume in Davao City.
+\setcounter{table}{1}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/5-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/5-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/5-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/5-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/5-6pt\relax}@{}}
+\caption{Distribution of records by recorded civic domain and classification}\\
+\label{tab:3-74}\\
+\toprule
+Civic Domain & Valid & Sus\discretionary{}{}{}picious & Spam & Total \\
+\midrule
+\endfirsthead
+\toprule
+Civic Domain & Valid & Sus\discretionary{}{}{}picious & Spam & Total \\
+\midrule
+\endhead
+\midrule
+\multicolumn{5}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+\path{Roads/Traffic/Flooding} & 49 & 25 & 4 & 78 \\
+Water/Power & 15 & 18 & 0 & 33 \\
+Waste/Sanitation & 38 & 13 & 3 & 54 \\
+Public Safety/Noise & 19 & 16 & 0 & 35 \\
+Animal Welfare/Facilities & 37 & 12 & 0 & 49 \\
+Non-Civic / Promotional & 0 & 0 & 2 & 2 \\
+Not recorded & 42 & 116 & 191 & 349 \\
+Total & 200 & 200 & 200 & 600 \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+Note. ``Not recorded'' represents an empty field, not a seventh substantive civic domain. All 349 Reddit records lack a recorded civic-domain value. Consequently, the domain table describes the 251 annotated records and the missing category; it cannot establish the true topic distribution of the entire corpus. Domain assignments are descriptive metadata, not prediction targets.
+\subsection{Language and text-length characteristics}
+The corpus supports multilingual and code-switched classification by retaining the stored language of citizen texts. However, none of the 20 columns records language or code-switching category. Exact counts for Cebuano, Tagalog, English, and mixed-language texts therefore cannot be computed from the provided annotations. A separate language annotation exercise would be necessary; automated language identification should not be represented as verified manual labels, particularly for short Cebuano and code-switched texts.
+Text lengths were calculated directly from \texttt{Original text as stored} in the cleaned file. Word counts use whitespace-separated tokens (Python \texttt{str.split()}), and character counts use the Unicode string length (Python \texttt{len()}), including punctuation and spaces. These descriptive word counts are not the same as the vectorizer's token counts.
+\setcounter{table}{2}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/10-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/10-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/10-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/10-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/10-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/10-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/10-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/10-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/10-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/10-6pt\relax}@{}}
+\caption{Text-length statistics by classification}\\
+\label{tab:3-92}\\
+\toprule
+Class & n & Word mean & Word median & Word min & Word max & Char. mean & Char. median & Char. min & Char. max \\
+\midrule
+\endfirsthead
+\toprule
+Class & n & Word mean & Word median & Word min & Word max & Char. mean & Char. median & Char. min & Char. max \\
+\midrule
+\endhead
+\midrule
+\multicolumn{10}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Valid & 200 & 21.26 & 16 & 3 & 187 & 116.65 & 85 & 19 & 1011 \\
+Sus\discretionary{}{}{}picious & 200 & 30.57 & 21 & 5 & 208 & 166.73 & 109.5 & 25 & 1111 \\
+Spam & 200 & 38.61 & 21 & 9 & 255 & 213.14 & 116 & 55 & 1386 \\
+All records & 600 & 30.14 & 21 & 3 & 255 & 165.50 & 109 & 19 & 1386 \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+Note. Language categories are unavailable in the schema. Differences in lengths may reflect source format and excerpting practices as well as complaint content, and should be considered during error analysis. Means are rounded to two decimal places using round-half-up.
+\setcounter{table}{3}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/6-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/6-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/6-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/6-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/6-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/6-6pt\relax}@{}}
+\caption{Final batch distribution and record ranges}\\
+\label{tab:3-113}\\
+\toprule
+Batch & Record IDs & Valid & Sus\discretionary{}{}{}picious & Spam & Total \\
+\midrule
+\endfirsthead
+\toprule
+Batch & Record IDs & Valid & Sus\discretionary{}{}{}picious & Spam & Total \\
+\midrule
+\endhead
+\midrule
+\multicolumn{6}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+1 & 2--50 & 3 & 21 & 25 & 49 \\
+2 & 51--100 & 7 & 16 & 27 & 50 \\
+3 & 101--150 & 10 & 17 & 23 & 50 \\
+4 & 151--200 & 7 & 15 & 28 & 50 \\
+5 & 201--250 & 3 & 17 & 30 & 50 \\
+6 & 251--300 & 1 & 10 & 39 & 50 \\
+7 & 301--350 & 11 & 20 & 19 & 50 \\
+8 & 351--400 & 35 & 15 & 0 & 50 \\
+9 & 401--450 & 35 & 15 & 0 & 50 \\
+10 & 451--500 & 30 & 18 & 2 & 50 \\
+11 & 501--550 & 30 & 18 & 2 & 50 \\
+12 & 551--601 & 28 & 18 & 5 & 51 \\
+Total & 2--601 & 200 & 200 & 200 & 600 \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+\subsection{Dataset schema and data dictionary}
+The clean release contains 20 columns. Table 3.5 lists its exact field names in file order. The data dictionary distinguishes input text, outcome labels, and auxiliary auditing data. An empty optional field is retained as missing rather than populated with an invented value. The record number is an internal key and must not be interpreted as a source post identifier.
+\setcounter{table}{4}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/4-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/4-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/4-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/4-6pt\relax}@{}}
+\caption{Data dictionary for the 20-column clean release}\\
+\label{tab:3-143}\\
+\toprule
+No. & Exact CSV column & Definition & Blank cells \\
+\midrule
+\endfirsthead
+\toprule
+No. & Exact CSV column & Definition & Blank cells \\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+1 & Record & Internal sequential record identifier; join key to the grouping map. & 0 \\
+2 & Batch & Collection batch number, from 1 to 12. & 0 \\
+3 & Post ID & Available external post/comment identifier; blank when unavailable. & 232 \\
+4 & Source & Stored source URL or source-reference marker; not a classifier input. & 0 \\
+5 & Original title if stored & Original source title where retained; not a classifier input. & 126 \\
+6 & Original text as stored & Stored complaint text or excerpt, with necessary privacy redactions; sole text input. & 0 \\
+7 & Prior label & Earlier label from the initial dataset, where available. & 251 \\
+8 & Provisional audited label & Intermediate label following preliminary matrix auditing. & 0 \\
+9 & Final matrix label & Final three-class target used for the baseline experiment. & 0 \\
+10 & Matrix audit status & Disposition of the matrix audit, such as Retained, Changed, or approved. & 0 \\
+11 & Matrix audit reason & Reason supporting the matrix audit decision. & 0 \\
+12 & Review flags & Review notes, caveats, dates, duplicate or source-group associations. & 0 \\
+13 & Prior reason & Earlier rationale accompanying the prior label, when available. & 251 \\
+14 & Scope audit reason & Reason for jurisdictional and operational scope decisions. & 295 \\
+15 & Scope audit status & Recorded scope-review disposition, including pending review where applicable. & 0 \\
+16 & Source verification status & Recorded degree or method of source verification; not proof of universal verification. & 0 \\
+17 & Platform & One of the five recorded source platform categories. & 0 \\
+18 & Civic Domain & Recorded civic issue category; blank for unannotated records. & 349 \\
+19 & Location Anchor Extracted & Geographic or operational anchor derived from the text or source context. & 362 \\
+20 & Source Context Excerpt & Supplementary source context supporting interpretation or label review. & 372 \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+Note. The separate grouping map adds \texttt{group\_id} without changing the original schema. No standalone date or language field is present. The 40 records marked \texttt{Needs scope review} in \texttt{Scope audit status} (2 Valid, 26 Suspicious, 12 Spam) remain a review obligation even though their final matrix labels are populated. The 349 records whose source verification status explicitly indicates that the source was not independently opened in the audit likewise require follow-up. These are concrete limitations of the finalized file, not missing labels.
+\section{Programmatic Data Auditing, Privacy Remediation, and Leakage Prevention}
+\subsection{Structural integrity and privacy safeguards}
+Programmatic checks of the clean release confirmed 600 data rows, 20 columns, no empty target labels or complaint texts, and exactly 200 records in each class. These checks describe the release used for this data description; they do not establish model performance or population representativeness.
+The privacy approach is informed by Republic Act No. 10173, the Data Privacy Act of 2012, including the principles of purpose limitation, proportionality, and appropriate safeguards. Public availability does not establish unrestricted permission to republish identifiable quotations. Research-related exceptions and safeguards must be evaluated in their applicable context; the study does not claim legal or institutional ethics clearance solely on the basis of a regex audit. Restricted provenance should be accessible only to authorized researchers, and any public dissemination or live complaint processing must undergo appropriate institutional privacy and ethics review (Republic Act No. 10173, 2012).
+The original audit scanned all 20 fields for contact information, social-media handles, retained speaker or author names, and author identifiers embedded in URLs using pattern matching and attribution heuristics. The original flags file contains 72 findings across 31 distinct records. Table 3.6 gives the exact counts by category; distinct record counts overlap across categories.
+\setcounter{table}{5}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax}@{}}
+\caption{Original privacy audit findings and remediation outcomes}\\
+\label{tab:3-165}\\
+\toprule
+Original finding category & Distinct records & Flagged cells \\
+\midrule
+\endfirsthead
+\toprule
+Original finding category & Distinct records & Flagged cells \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Retained speaker/author name & 21 & 59 \\
+Author identifier in URL & 9 & 9 \\
+Possible attributed name & 2 & 4 \\
+Total (deduplicated records) & 31 & 72 \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+The remediation report records modifications to 35 records and 78 cells, including 19 source-reference redactions and three complaint-text redactions. These totals exceed the original flagged count because the remediation included supplementary inspection. One attribution-heuristic false positive was reviewed and retained as a geographic term (Catalunan Grande). The source markers in the clean file replace identifying references while allowing authorized lookup by Record in the restricted master. The canonical group-map keys were also pseudonymized without changing their memberships or validation folds.
+The verification file reports zero remaining confirmed pattern findings after remediation. This result applies to the detection rules and reviewed identifiers used in the audit, rather than a proof of irreversible anonymization. Indirect identifiers, searchable quotes, and unrecognized names may still permit re-identification. The clean release should consequently be treated as a privacy-remediated modeling copy, not automatically as a dataset approved for unrestricted public distribution. Full provenance remains in the restricted file rather than being passed to the classifier.
+\subsection{Exact and near-duplicate elimination}
+The integrity audit compared all unordered pairs of stored texts. With n = 600, the number of pairs is n(n $-$ 1)/2 = 179,700. Normalized exact matching removes differences in case and whitespace; the reproducibility check for this chapter uses Unicode NFKC normalization, case folding, and whitespace collapse. The similarity checks separately represent each text using word-level TF-IDF and character-level TF-IDF with character n-grams of lengths three through five. For vectors a and b, cosine similarity is defined as:
+\[\operatorname{cos}(a,b)=\frac{a^\top b}{\lVert a\rVert_2\lVert b\rVert_2}.\]
+The audit threshold for possible near duplicates is cosine similarity $\geq$ 0.85. The audit history documents a cross-publication duplicate between records 411 and 522. Record 411 was preserved and record 522 was replaced in place by an approved distinct Suspicious excerpt, retaining record ID, Batch 11, classification, and platform. This action prevented row-count and quota changes while removing the known repeated text.
+\setcounter{table}{6}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/2-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/2-6pt\relax}@{}}
+\caption{Final duplicate-screening results}\\
+\label{tab:3-187}\\
+\toprule
+Check & Result \\
+\midrule
+\endfirsthead
+\toprule
+Check & Result \\
+\midrule
+\endhead
+\midrule
+\multicolumn{2}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Normalized exact duplicates & 0 \\
+Word-level TF-IDF pairs $\geq$ 0.85 & 0 \\
+Character-level TF-IDF (3--5 grams) pairs $\geq$ 0.85 & 0 \\
+Unique unordered record pairs evaluated & 179,700 \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+The results agree with the saved verification report. For an independent reproduction during preparation of this chapter, standard word-level TF-IDF and character-level 3--5-gram TF-IDF were fitted to the cleaned corpus solely for duplicate screening; neither representation produced a pair meeting the threshold. This corpus-wide audit is separate from the model-training vectorizer. Zero threshold matches do not exclude paraphrases, shared incidents, repeated speakers, or semantic duplicates below the threshold. Group-based partitioning and human review remain necessary.
+\subsection{Canonical source and incident grouping}
+Group-aware validation was designed to prevent related observations from crossing the training--validation boundary. A canonical source key is derived from the available parent source (e.g., a Reddit thread identifier, article URL, public forum thread, petition, or facility identifier). Regional review listings and paginated reviews of the same facility are associated with a common facility code. Documented cross-source relationships are then consolidated into canonical groups. This is a conservative grouping approach: a shared facility, author, source article, or incident can require common fold membership even when the text is distinct. The clean grouping file uses internal anonymized group codes rather than inventing external source IDs.
+The actual mapping contains 499 distinct canonical source keys and 478 final groups, with 11 final groups containing more than one distinct source key. The 15 documented explicit association rules are not equivalent to 15 independent cross-source consolidations: some connect records already sharing a source key. The group map contains 600 unique Record keys, and all records join to it exactly once.
+\setcounter{table}{7}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/2-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/2-6pt\relax}@{}}
+\caption{Canonical group coverage and composition}\\
+\label{tab:3-210}\\
+\toprule
+Metric & Count \\
+\midrule
+\endfirsthead
+\toprule
+Metric & Count \\
+\midrule
+\endhead
+\midrule
+\multicolumn{2}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Records assigned & 600 \\
+Initial canonical source keys & 499 \\
+Final canonical groups & 478 \\
+Multi-record groups & 51 \\
+Records in multi-record groups & 173 \\
+Singleton groups / records & 427 \\
+Final groups spanning multiple source keys & 11 \\
+Largest group size & 16 \\
+Explicit documented association rules & 15 \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+\setcounter{table}{8}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax}@{}}
+\caption{Facility-based source groups for public reviews}\\
+\label{tab:3-226}\\
+\toprule
+Facility code & Facility & Records \\
+\midrule
+\endfirsthead
+\toprule
+Facility code & Facility & Records \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+d550275 & Davao Crocodile Park & 16 \\
+d1977029 & People's Park & 15 \\
+d1972399 & Davao Baywalk & 10 \\
+d320865 & Philippine Eagle Center & 5 \\
+d12077784 & Bankerohan Public Market & 2 \\
+d4371311 & Osmeña Park & 1 \\
+d2207393 & Museo Dabawenyo & 1 \\
+d3548081 & Talomo Beach & 1 \\
+d8614157 & Magsaysay Fruit Stands & 1 \\
+Total & Nine facility codes & 52 \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+Table 3.10 documents the explicit grouping links from \texttt{Davao\_Explicit\discretionary{}{}{}\_Group\discretionary{}{}{}\_Links.csv}. The author-linked rule is described without reproducing the personal name. The table distinguishes source sharing, incident sharing, author sharing, and possible organizational speaker overlap. These links reflect documented audit decisions, not an independently established identity match for all speakers.
+\setcounter{table}{9}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax}@{}}
+\caption{Documented explicit association rules}\\
+\label{tab:3-249}\\
+\toprule
+Grouping basis & Record IDs & Distinct initial source keys within rule \\
+\midrule
+\endfirsthead
+\toprule
+Grouping basis & Record IDs & Distinct initial source keys within rule \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+May 2026 weather event & 393 417 & 2 \\
+Recurring newspaper author (identifier withheld) & 391 398 424 450 461 471 473 496 & 8 \\
+2014 power shortage & 446 447 449 576 577 600 601 & 3 \\
+Bankerohan drainage site & 439 451 453 460 & 2 \\
+2026 landfill interruption & 358 373 399 401 427 452 468 475 & 4 \\
+May 2007 multipage report & 400 416 430 435 & 3 \\
+Matina Gravahan dike & 355 440 509 510 & 2 \\
+Matina Aplaya coastal site & 351 513 & 2 \\
+Barangay 23-C sanitation & 492 493 518 & 2 \\
+November 2013 flood & 464 537 & 1 \\
+August 2022 transport disruption & 586 587 588 591 & 2 \\
+possible organization speaker overlap & 382 386 & 2 \\
+Medium sidewalk group & 374 593 & 1 \\
+Bago Aplaya flood 2015 & 597 598 & 1 \\
+Barangay 19-B dike & 579 592 & 1 \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+In particular, the August 2022 transport-disruption grouping links the editorial and interview articles through records 586--588 and 591, and the Barangay 19-B dike association links records 579 and 592. The Bago Aplaya flooding association links records 597 and 598. The documented rules also cover weather events, the 2014 power shortage, Bankerohan drainage, the landfill interruption, Matina Gravahan dike, Matina Aplaya coastal site, sanitation incidents, and earlier flooding reports. The final mapping is the controlling artifact for all group assignments; additional associations should trigger versioned regrouping and revalidation rather than manual changes to individual folds.
+\subsection{Input-feature isolation}
+The baseline predictor receives only \texttt{Original text as stored} (X), and the response variable is \texttt{Final matrix label} (y). Record is used solely as a join key; group\_id controls partitions. All other original columns, including Platform, Civic Domain, Location Anchor Extracted, Source Context Excerpt, prior labels, audit reasons, and review flags, are withheld from the model. Several of those fields encode human decisions or information not contained in a citizen's submission and could artificially inflate performance. Platform is retained only for post-prediction diagnostics. A separate context-aware model may be investigated in future work, but its input must reflect information actually available at deployment time.
+\section{Multilingual Text Preprocessing and TF-IDF Feature Engineering}
+\subsection{Text normalization}
+The proposed model uses lightweight language-agnostic normalization to accommodate code-switched reports. A deterministic preprocessing function case-folds Unicode text and collapses whitespace. Cebuano and Tagalog particles, local terminology, negations, spelling variants, and English words are retained. English-only stopword removal and stemming are not applied because such operations may remove meaningful local-language or mixed-language tokens. Punctuation is preserved in the archived text, although the proposed word tokenizer does not encode standalone punctuation as features. The design uses a Unicode-aware token pattern that retains words containing two or more word characters; this choice should be documented because isolated single-character tokens will not be represented. The original data are not overwritten by preprocessing.
+\subsection{TF-IDF representation}
+TF-IDF weights terms according to their within-document frequency and rarity across the training collection. Unigrams represent individual terms while bigrams retain local two-token sequences, allowing the model to represent patterns such as recurrent outages or geographic expressions without language-specific parsing. For term t and document d with raw count f(t,d), sublinear term frequency is:
+\[TF(t,d)=\begin{cases}1+\ln f(t,d),&f(t,d)>0,\\0,&f(t,d)=0.\end{cases}\]
+With N training documents and document frequency df(t), the proposed smoothed IDF is:
+\[IDF(t)=\ln\left(\frac{1+N}{1+df(t)}\right)+1.\]
+The unnormalized term weight is TF(t,d) $\times$ IDF(t). Each nonzero document vector is L2-normalized before classification. The proposed settings are sublinear\_tf=True, ngram\_range=(1, 2), min\_df=2, smooth\_idf=True, norm='l2', and stop\_words=None \cite{sklearnTfidf}. The minimum document frequency excludes features observed in fewer than two training documents. This reduces extremely rare tokens but may also exclude rare location names; its effect should be assessed without modifying the held-out validation data.
+\subsection{Fold-local fitting and reproducibility}
+The vectorizer and classifier are encapsulated in a scikit-learn Pipeline \cite{pedregosa2011}. In each fold, the vectorizer learns the vocabulary, document frequencies, and IDF weights only from the training partition. The fitted vectorizer transforms the validation partition without learning from it. The classifier is fitted to training features and training labels only. No global training vectorizer is fitted before partitioning; the global TF-IDF duplicate audit in Section 3.3.2 is not reused for model features. The implementation should record the Python and scikit-learn versions, dataset hashes, random seed, preprocessing function, and parameter settings \cite{sklearnPitfalls}.
+\subsection{Hardware and software environment}
+The environment below records the machine and pinned software for reproducibility. The planned sparse TF-IDF and linear-model experiments are CPU-capable; the GPU is recorded for completeness and is not required.
+\setcounter{table}{11}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/2-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/2-6pt\relax}@{}}
+\caption{Hardware and software environment}\\
+\label{tab:3-297}\\
+\toprule
+Component & Recorded environment \\
+\midrule
+\endfirsthead
+\toprule
+Component & Recorded environment \\
+\midrule
+\endhead
+\midrule
+\multicolumn{2}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+CPU & 13th Gen Intel Core i7-13700HX; 16 physical cores, 24 logical processors \\
+Installed memory & 16 GiB RAM (15.75 GiB visible to the operating system) \\
+GPU & NVIDIA GeForce RTX 4060 Laptop GPU; Intel UHD Graphics also present \\
+Operating system & Windows 11 Home, version 25H2, build 26200 \\
+Python & 3.13.5 \\
+scikit-learn & 1.8.0 \\
+pandas & 3.0.2 \\
+numpy & 2.4.4 \\
+scipy & 1.17.1 \\
+joblib & 1.5.3 \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+\subsection{Version control and reproducibility manifest}
+The repository is \url{https://github.com/rencze/Thesis}. The active study corpus is the curated 600-record release described in this chapter. The repository \texttt{README.md} now documents this release, the pinned Python environment, dependency installation, and a minimal command for running the experiment. The instructions point only to the clean release and aligned group map, describe join and digest verification, and do not present an example output as thesis performance.
+\setcounter{table}{12}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/2-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/2-6pt\relax}@{}}
+\caption{Reproducibility manifest for the active clean release}\\
+\label{tab:3-314}\\
+\toprule
+Artifact or setting & Value \\
+\midrule
+\endfirsthead
+\toprule
+Artifact or setting & Value \\
+\midrule
+\endhead
+\midrule
+\multicolumn{2}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Modeling corpus & \path{Data Preparatory/Davao_Complaints_Matrix_Clean_Release_600.csv} \\
+Corpus SHA-256 & \texttt{94B0E9FF\discretionary{}{}{}220FCD56\discretionary{}{}{}3B4BCE08\discretionary{}{}{}DE9CA482\discretionary{}{}{}2898DCCD\discretionary{}{}{}8FCBF365\discretionary{}{}{}E44B9B1C\discretionary{}{}{}FFFC77D4} \\
+Group map & \path{Data Preparatory/Davao_CV_Group_Map_Clean_600.csv} \\
+Group-map SHA-256 & \texttt{14B35FB0\discretionary{}{}{}170C0F2A\discretionary{}{}{}EE25F817\discretionary{}{}{}251EDEC6\discretionary{}{}{}FF81B6D8\discretionary{}{}{}8D5CFEEA\discretionary{}{}{}51B5917E\discretionary{}{}{}4132447C} \\
+Corpus/map alignment & 600 unique \texttt{Record} keys in each; one-to-one full join \\
+Random seed & \texttt{random\_state=42} for shuffled split generation and seeded estimators where applicable \\
+Repository & \url{https://github.com/rencze/Thesis} \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+SHA-256 digests identify the exact bytes of the clean inputs. Any change to either file, preprocessing, package versions, or split assignments requires new recorded digests and rerunning the affected experiment. The restricted provenance master is outside the modeling procedure and is not required to reproduce the planned results.
+\section{Classification Modeling, Stratified Group Cross-Validation, and Evaluation Protocol}
+\subsection{Baseline selection and proposed LinearSVC}
+The comparison includes Multinomial Naive Bayes (MultinomialNB) and Logistic Regression as conventional baselines, and TF-IDF + LinearSVC as the proposed model. All three receive the same narrative text, target labels, saved outer folds, fold-local preprocessing, and inner-fold selection rule. MultinomialNB receives nonnegative TF-IDF features. LogisticRegression and LinearSVC use L2 regularization. Prior complaint-classification work includes a LAKSA-sourced model comparison with a linear-kernel SVM \cite{madyatmadja2023} and the Jakarta JakLapor complaint-classification study \cite{intani2022}. These are domain precedents motivating a controlled comparison, not evidence of expected performance on the Davao corpus.
+LinearSVC is the proposed model because a linear decision boundary is efficient for high-dimensional sparse text and its weights can be inspected. It uses L2 regularization, squared hinge loss, one-vs-rest multiclass classification, and a candidate regularization value selected in inner folds. Squared hinge loss is the default loss in LinearSVC; standard unsquared hinge loss is distinct \cite{sklearnLinearSVC}.
+For a one-vs-rest binary subproblem corresponding to class k, the conceptual optimization objective is:
+\[\min_{w_k,b_k}\frac{1}{2}\lVert w_k\rVert_2^2+C\sum_{i=1}^{n}\max(0,1-y_{ik}(w_k^\top x_i+b_k))^2.\]
+Here x\_i is the TF-IDF vector and y\_ik is +1 for class k and $-$1 otherwise. The intercept implementation may also be regularized by the underlying solver. Three decision functions are obtained, one per class, and the prediction is the class with the highest decision score:
+\[\widehat y_i=\arg\max_{k\in\{Valid,Suspicious,Spam\}}(w_k^\top x_i+b_k).\]
+Decision scores are not calibrated probabilities. Candidate values of C are [0.1, 0.5, 1.0, 2.0], selected using a nested inner \texttt{StratifiedGroupKFold} grouped by \texttt{group\_id} entirely within each outer training partition. The vectorizer is fit only on each inner-training split; outer-validation records and groups do not enter the corresponding model fit or inner tuning. A separate sweep of cross-fitted out-of-fold margins examines review-routing trade-offs and selects a provisional tau from those OOF outcomes. Since the same OOF labels are used to choose tau, this value is exploratory rather than independently calibrated and requires evaluation on a future independent set. Milestone 1 itself performs no model fitting or tuning.
+\subsection{Grouped five-fold validation}
+The completed grouping artifact contains 478 groups and a saved five-fold assignment in \texttt{proposed\_validation\_fold}. It was produced under the intended StratifiedGroupKFold design with n\_splits=5, shuffle=True, and random\_state=42, as documented in the audit history. The algorithm aims to preserve class proportions while disallowing group overlap \cite{sklearnStratifiedGroupKFold}. Because implementations and input order may affect regenerated splits, the saved assignments are treated as the reproducible outer split specification. Each fold uses its designated validation records and the remaining four folds for training. A join on Record aligns the group map with the release. The actual fold memberships were rechecked from the files for this chapter. Each group appears in exactly one validation fold; every record is evaluated once.
+\setcounter{table}{10}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/9-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/9-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/9-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/9-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/9-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/9-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/9-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/9-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/9-6pt\relax}@{}}
+\caption{Saved five-fold validation distribution and verified group separation}\\
+\label{tab:3-350}\\
+\toprule
+Fold & Train n & Eval n & Train g & Eval g & Valid & Susp. & Spam & Overlap \\
+\midrule
+\endfirsthead
+\toprule
+Fold & Train n & Eval n & Train g & Eval g & Valid & Susp. & Spam & Overlap \\
+\midrule
+\endhead
+\midrule
+\multicolumn{9}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+1 & 480 & 120 & 382 & 96 & 40 & 40 & 40 & 0 \\
+2 & 481 & 119 & 387 & 91 & 39 & 40 & 40 & 0 \\
+3 & 479 & 121 & 383 & 95 & 41 & 40 & 40 & 0 \\
+4 & 480 & 120 & 382 & 96 & 40 & 40 & 40 & 0 \\
+5 & 480 & 120 & 378 & 100 & 40 & 40 & 40 & 0 \\
+Total & - & 600 & - & 478 & 200 & 200 & 200 & 0 \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+Note. Train/Eval denote the training and validation partition sizes; Train g/Eval g denote group counts; Valid, Susp., and Spam are validation-fold class counts. Group overlap is tested as the intersection of training and validation group IDs. Zero overlap pertains to the documented groups; undetected semantic or incident associations remain possible.
+\subsection{Evaluation metrics}
+Accuracy is the proportion of all correct predictions. Macro-F1 is the primary outcome because each operational class is important and equal weighting prevents one class from dominating. For held-out observations i=1,...,N and class k in \{Valid, Suspicious, Spam\}:
+\[Accuracy=\frac{1}{N}\sum_{i=1}^{N}\mathbb{1}(y_i=\widehat y_i).\]
+\[Precision_k=\frac{TP_k}{TP_k+FP_k},\qquad Recall_k=\frac{TP_k}{TP_k+FN_k}.\]
+\[F1_k=\frac{2\,Precision_k\,Recall_k}{Precision_k+Recall_k},\qquad Macro\text{-}F1=\frac{1}{3}\sum_{k=1}^{3}F1_k.\]
+Report per-class precision, recall, F1 and support; each outer fold's metrics; mean and sample standard deviation across folds; and a pooled out-of-fold confusion matrix. Pooled out-of-fold Macro-F1 and mean fold Macro-F1 are distinct summaries and are labeled separately in the results report. Undefined class metrics use a prespecified zero-division convention. The confusion matrix uses true labels as rows and predicted labels as columns. False Spam predictions on potentially legitimate reports receive safety-focused error review. Numerical outcomes are reported in the Milestone 4 results report, not in this methodology chapter.
+\subsection{Platform-sliced diagnostics and feature inspection}
+The class distribution is balanced overall but strongly associated with source platform. Of the 200 Spam records, 191 (95.5\%) are from Reddit. Reddit contains 42 Valid, 116 Suspicious and 191 Spam records (n = 349); the remaining platforms contain 158 Valid, 84 Suspicious and 9 Spam records (n = 251). Both slices contain all three labels, but the small non-Reddit Spam support makes that class's metric unstable. Platform-sliced diagnostics use pooled out-of-fold predictions from the same outer folds, not separate fitted models. The Milestone 4 report presents Reddit-only and non-Reddit Macro-F1 with the respective slice sizes. This analysis measures source-associated performance differences; it does not establish that the classifier generalizes to a completely new platform.
+For each class, the highest positive and lowest negative coefficients from the full-release model are listed in the Milestone 4 report and interpreted as descriptive weights, not causal explanations. Features that reflect public-platform formatting, quotation conventions, advertising language, or excerpt length should be distinguished from meaningful civic and geographic signals. The outer-fold ablation compares unigram-only, non-sublinear TF, and word-plus-character representations. These analyses can identify potential reliance on shortcuts and context-dependent labels. A future independent test of actual barangay submissions is necessary to estimate operational performance.
+\subsection{Fixed and variable parameters with nested tuning}
+The following settings are prespecified. Variable parameters are selected by inner-fold Macro-F1 within each outer training partition; outer validation labels/groups do not participate in feature fitting, tuning, or tie-breaking.
+\setcounter{table}{13}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax}@{}}
+\caption{Fixed and variable parameters for grouped grid search}\\
+\label{tab:3-384}\\
+\toprule
+Component & Fixed settings & Variable setting and candidate values \\
+\midrule
+\endfirsthead
+\toprule
+Component & Fixed settings & Variable setting and candidate values \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Normalization and TF-IDF, all models & Unicode case-folding and whitespace collapse; word analyzer; \texttt{ngram\_range=(1,2)}; \texttt{min\_df=2}; \texttt{sublinear\_tf=True}; \texttt{smooth\_idf=True}; \texttt{norm='l2'}; \texttt{stop\_words=None} & None in the primary comparison \\
+MultinomialNB & \texttt{fit\_prior=True}; nonnegative TF-IDF input & \texttt{alpha} $\in \{0.1, 0.5, 1.0\}$ \\
+LogisticRegression & L2 penalty; \texttt{solver='lbfgs'}; \texttt{max\_iter=10000}; \texttt{class\_weight=None}; \texttt{random\_state=42} & \texttt{C} $\in \{0.1, 0.5, 1.0, 2.0\}$ \\
+LinearSVC & L2 penalty; squared hinge loss; \texttt{max\_iter=10000}; \texttt{random\_state=42} & \texttt{C} $\in \{0.1, 0.5, 1.0, 2.0\}$ \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+For each outer fold, run a four-fold shuffled \texttt{StratifiedGroupKFold} search on outer-training records, grouped by \texttt{group\_id} and seeded with 42. Fit the complete vectorizer/model pipeline separately within every inner-training split. Select the candidate with the highest mean inner-fold Macro-F1; resolve an exact tie in favor of stronger regularization (lower C or higher alpha). Refit the chosen pipeline on the full outer-training partition and predict the untouched outer-validation records once. Keep the rule fixed across all model families. Any grid change must be decided without examining outer-fold results.
+\subsection{Statistical model comparison}
+For models A and B evaluated on the same held-out observations, let b be the count correct for A and incorrect for B, and c the count incorrect for A and correct for B. The exact two-sided McNemar test conditions on m=b+c. Under the null, X follows Binomial(m, 0.5):
+\[p_{McN}=\min\left(1,\;2\sum_{j=0}^{\min(b,c)}\binom{m}{j}(0.5)^m\right).\]
+Apply this test to paired out-of-fold correctness for prespecified model comparisons and Round 0 versus Round 1 / Round 2 on identical untouched evaluation records. Report b, c, and p; state the primary comparison and prespecify any adjustment for secondary pairwise tests. If there are no discordant outcomes, p=1.
+For paired Student's t-testing across five outer folds, let d\_f=MacroF1\_\{A,f\}-MacroF1\_\{B,f\}, f=1,...,5; let d-bar be the mean and s\_d the sample standard deviation:
+\[t=\frac{\bar d}{s_d/\sqrt{5}},\qquad df=5-1=4.\]
+Use a two-sided test and report the five paired differences, mean difference, confidence interval, t statistic, degrees of freedom, and p-value. Outer folds share training data, so the five scores are not independent experimental populations; interpret the test cautiously alongside fold-level results. No statistical test results belong in Chapter 3.
+\section{Intake Triage, Human Verification, and Offline Batch Feedback Replay}
+\subsection{Preliminary narrative screen and case lifecycle}
+The classifier is an intake aid, not a factual adjudicator or autonomous disposition. It emits a preliminary \texttt{Valid}, \texttt{Suspicious}, or \texttt{Spam} label. Staff see \texttt{Suspicious} as \emph{Needs Human Review}. A predicted Spam report is not automatically discarded; no prediction alone closes a case. This separation reflects citizen-intake and case-management needs discussed in the LAKSA and e-barangay literature \cite{madyatmadja2023}; \cite{bringula2022}; \cite{bautista2023}; \cite{brucal2023}. These sources are design context, not evidence that the proposed Davao system is deployed or that the corpus is representative.
+Keep the original prediction/model version, reviewer-verified label, and case lifecycle status as separate, timestamped records linked by a pseudonymous case identifier:
+\setcounter{table}{14}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/3-6pt\relax}@{}}
+\caption{Separate prediction, human-verification, and case-lifecycle records}\\
+\label{tab:3-417}\\
+\toprule
+Record & Minimum fields & Meaning \\
+\midrule
+\endfirsthead
+\toprule
+Record & Minimum fields & Meaning \\
+\midrule
+\endhead
+\midrule
+\multicolumn{3}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+Model prediction event & Predicted class, score vector/margin, model/version identifier, timestamp & Immutable record of the preliminary model output \\
+Human verification event & Verified label, reviewer role, observable reason code, timestamp, confirmation/correction & Authorized human assessment; it may confirm or correct the prediction \\
+Case lifecycle event & Status, actor/role, timestamp, action or clarification note & Administrative progress, independent of classification \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+The intended status flow is \texttt{Submitted -> Under Review / Clarification -> In Progress -> Resolved}; a clarification response returns the case to Under Review. Officials retain final authority to request clarification, take action, refer, or close a case. Preserve status history rather than overwriting prior events. A label can be corrected without changing case status, and case status can advance without changing the original prediction. ARTA MC No. 2020-05 is a complaints-handling process anchor, not a claim that the prototype implements an office's formal procedure. Any consent-based study or feedback collection must separately address applicable privacy/ethics requirements, including NPC Circular No. 2023-04.
+\subsection{Observable intake reason codes}
+Reason codes make the basis for staff review explicit; they do not establish truth, intent, or severity.
+\setcounter{table}{15}
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{\dimexpr\textwidth/2-6pt\relax} >{\raggedright\arraybackslash}p{\dimexpr\textwidth/2-6pt\relax}@{}}
+\caption{Observable intake reason codes}\\
+\label{tab:3-436}\\
+\toprule
+Code & Observable condition \\
+\midrule
+\endfirsthead
+\toprule
+Code & Observable condition \\
+\midrule
+\endhead
+\midrule
+\multicolumn{2}{r}{\small\emph{Continued on next page}}\\
+\endfoot
+\bottomrule
+\endlastfoot
+V01 & Explicit Davao City location or geographic anchor is present. \\
+V02 & A concrete civic issue, affected public service, or actionable condition is described. \\
+S01 & Location or jurisdictional anchor is unclear or incomplete. \\
+S02 & Affected service, asset, incident, or action detail is insufficient for triage. \\
+S03 & A news/source quotation needs context checking, or text and available context do not resolve scope. \\
+P01 & Text is clearly promotional, commercial, or unrelated to civic intake. \\
+P02 & Text explicitly places the reported issue outside Davao City/intake jurisdiction. \\
+\end{longtable}
+\normalsize
+\setlength{\tabcolsep}{6pt}
+\subsection{Controlled offline batch feedback replay for Objective 3}
+Feedback-based learning was not evaluated in the preliminary study. For the present controlled offline replay simulation, the saved fifth group fold (Fold 5; 120 records and 100 groups) is frozen as the untouched evaluation set. The remaining Folds 1--4 (480 records) are divided by shuffled six-way StratifiedGroupKFold, grouped by group\_id, into an initial anchor set of approximately 400 records and a simulated review pool of approximately 80 records; the split nearest those sizes is selected with random\_state=42. The anchor-only LinearSVC C is selected by four-fold group-aware tuning within the anchor and held fixed for all replay rounds. The selected records are drawn one per group. This partition keeps the simulated review groups separate from the anchor and keeps every Fold 5 group outside training and selection.
+Because no separate independently verified review-label file is available, the simulation uses the curated Final matrix label only as a simulated reference label when a selected record enters training. These labels are not described as reviewer-verified, external barangay annotations, or actual administrative feedback. Two label-unaware selection policies are compared: (1) uncertainty selection of the 20 lowest current-model decision margins, with margins recalculated after retraining; and (2) stratified random intake, sampling unique groups in proportion to the model's current predicted classes using a fixed seed. The curated reference label is not used to choose a record within either policy.
+\begin{itemize}
+\item \textbf{Round 0 (Baseline):} fit the TF-IDF + LinearSVC pipeline on the group-stratified anchor set.
+\item \textbf{Round 1:} add 20 simulated review-pool records and refit the vectorizer and classifier.
+\item \textbf{Round 2:} add a further 20 records (40 cumulative) and refit from scratch.
+\end{itemize}
+Each selection policy is evaluated on the same untouched Fold 5 records. Compare Round 0 versus Round 1 and Round 0 versus Round 2 using exact two-sided McNemar tests on paired correctness. Preserve round-specific training keys, group IDs, simulated-label provenance, selection order, model version, and paired predictions. This is a controlled offline replay simulation under curated reference labels, not a test of actual official feedback or field deployment. Chapter 4 reports the simulation outcomes; no results are presented in this methodology section.
+\subsection{Independent review and Objective 4 workload evaluation}
+Existing matrix approvals are curation/audit decisions, not independent annotation. Before describing labels as independently verified, obtain two independent codebook reviews, record disagreements, and adjudicate them; report observed agreement and Cohen's kappa with class-specific disagreements. Only adjudicated human review labels are eligible as replay feedback. Resolve pending scope/source verification before describing affected records as fully validated ground truth.
+Objective 4 also includes reduced manual validation workload. If tested, compare a defined manual-only intake procedure with classifier-assisted review in an approved controlled pilot. Prespecify reviewer time per case, clarification frequency, correction rate, queue completion, and referral/resolution tracking. Keep human authorization in both conditions; model-label acceptance is not case resolution. No workload result, live use, or deployment outcome is assumed here.
+\section{Methodological Limitations and Threats to Validity}
+\subsection{Sampling and platform-to-label association}
+Purposive quota balancing yields 200 records per class; it does not reproduce the prevalence of complaint categories in actual barangay intake. The platform mix is Reddit 349 (58.17\%), \path{News_Citizen_Comment} 172 (28.67\%), Public\_Review 52 (8.67\%), Public\_Forum 19 (3.17\%), and Change\_org 8 (1.33\%). Platform and class are strongly associated: Reddit contributes 191 of 200 Spam records (95.5\%); \path{News_Citizen_Comment} and Public\_Review contribute no Spam, while 7 of 8 Change\_org records are Spam. The non-Reddit slice has only 9 Spam records among 251, so its per-class metric is unstable. A grouped classifier may still exploit platform style or editorial conventions rather than civic suitability. Platform-sliced diagnostics, coefficient inspection, error analysis, and future independently collected operational data are required to assess this risk. Class balance must not be interpreted as representative population balance.
+\subsection{Context-dependent labels and construct validity}
+Some Valid reports rely on a street, barangay, or issue detail found in an article rather than in the stored quotation itself. A text-only classifier cannot recover missing facts with certainty. Conversely, an authentic complaint may be classified Spam solely because it is outside the chosen jurisdiction. The task therefore measures operational routing suitability, not authenticity, truthfulness, or severity. The distinction between article-context labels and text-only inputs should be evaluated explicitly through independent reannotation and error analysis. The 40 records still marked Needs scope review also require resolution before describing the labels as fully validated.
+\subsection{Source provenance, historical conditions, and language coverage}
+The corpus includes historical reports and excerpts rather than exclusively current, full citizen submissions. Recorded conditions refer to publication-time observations and are not evidence of present-day infrastructure conditions. The dataset has no uniform date or language annotation, preventing exact temporal and linguistic coverage claims. For 349 records, the verification status explicitly records that the source was not independently opened in the audit. Other records include indexed-source checks, unavailable upstream material, and publisher quotations. Record 596, for example, has a documented HTTP 403 direct-access limitation. Full source verification, originality, applicable reuse conditions, and speaker uniqueness across anonymized sources require further review.
+\subsection{Privacy and duplication residual risks}
+Privacy screening reports zero confirmed findings under the applied scanner after remediation, but it does not prove that all personal information has been eliminated or that re-identification is impossible. Likewise, zero normalized exact duplicates and zero near-duplicate pairs at 0.85 do not establish complete semantic independence. Canonical grouping mitigates known related-source leakage but cannot eliminate unknown associations. Independent inspection of remaining borderline records and conservative source grouping are needed. Restricted provenance should remain access-controlled.
+\subsection{Evaluation and implementation boundary}
+The corpus audit establishes dataset structure and the feasibility of the saved grouped split. The Milestone 4 report provides model estimates on the saved held-out folds, but those estimates are bounded by the curated corpus and do not establish performance on new barangay submissions. The controlled replay is a simulation using curated reference labels, not actual official feedback. Neither the corpus audit nor these offline experiments establish independent annotation agreement, legal compliance, deployment effectiveness, or actual workload reduction. Numerical experimental outcomes belong in the results chapter; this chapter records the methods and evidence boundaries.
+\section*{Research Artifact Register}
+The numerical descriptions in this chapter are tied to the permitted clean modeling release and its aligned group map. The restricted provenance master is outside the model input boundary and was not accessed for this revision.
+\begin{itemize}
+\item \texttt{Davao\_Complaints\_Matrix\_Clean\_Release\_600.csv} --- active 600-record curated release.
+\item \texttt{Davao\_CV\_Group\_Map\_Clean\_600.csv} --- aligned 600-record, 478-group validation map.
+\end{itemize}
+The clean release's audit labels do not substitute for independent reviewer verification. Future claims of system implementation, replay improvement, annotation agreement, workload reduction, or deployment require corresponding evidence.
+\normalsize

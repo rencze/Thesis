@@ -1,0 +1,74 @@
+\chapter{Conclusions and Recommendations}
+
+\section{Conclusions}
+
+This study addressed the problem of developing and evaluating an automated barangay complaint classification system using natural language processing and machine learning. On the curated 600-record Davao City corpus, TF--IDF classifiers provided a preliminary signal for routing narratives to the operational categories \texttt{Valid}, \texttt{Suspicious}, and \texttt{Spam}. The highest five-fold mean Macro-F1 was obtained by tuned MultinomialNB (0.5950 $\pm$ 0.0543); tuned LinearSVC obtained 0.5705 $\pm$ 0.0536. The API prototype preserves model output separately from reviewer decisions and leaves final case authority with staff. These findings support a bounded decision-support prototype; they do not establish field effectiveness, independent label validity, or reduced staff workload.
+
+\subsection{Specific Objective 1}
+
+\textbf{Objective:} Develop a web-based barangay complaint system that streamlines the submission, processing, and lifecycle tracking of citizen complaints.
+
+The prototype API accepts a complaint narrative, runs the saved \texttt{model\_v1.joblib} bundle using the original narrative text, and records the model prediction and model version separately from reviewer labels and case events. It keeps \texttt{auto\_discard=False}, preserves append-only narrative versions, enforces resident and administrator access boundaries, and supports clarification, review, acceptance, in-progress, and resolved transitions. The requested test run passed all four workflow tests, covering intake, authentication and CSRF checks, ownership, review and clarification history, stale revisions, case transitions, and feedback gates. This is API-level test evidence. It does not establish browser usability, live barangay deployment, or operational effectiveness. Objective 1 is demonstrated at prototype workflow level, not as a field-deployed service.
+
+\subsection{Specific Objective 2}
+
+\textbf{Objective:} Evaluate the effectiveness of TF-IDF and Support Vector Machine (SVM) in classifying multilingual complaint text (Bisaya, Filipino, and English) into valid, suspicious, and spam categories.
+
+The evaluation used a balanced 600-record corpus with 200 records per class, 478 canonical groups, and five group-disjoint validation folds. The vectorizer was fitted inside each training fold. Tuned LinearSVC reached 0.5751 $\pm$ 0.0502 Accuracy and 0.5705 $\pm$ 0.0536 Macro-F1. It was competitive with tuned LogisticRegression (0.5568 $\pm$ 0.0501 Accuracy; 0.5532 $\pm$ 0.0517 Macro-F1), while tuned MultinomialNB had the highest mean scores (0.5984 $\pm$ 0.0507 Accuracy; 0.5950 $\pm$ 0.0543 Macro-F1).
+
+\begin{table}[htbp]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Tuned model & Accuracy, mean $\pm$ SD & Macro-F1, mean $\pm$ SD \\
+\midrule
+LinearSVC & 0.5751 $\pm$ 0.0502 & 0.5705 $\pm$ 0.0536 \\
+MultinomialNB & 0.5984 $\pm$ 0.0507 & 0.5950 $\pm$ 0.0543 \\
+LogisticRegression & 0.5568 $\pm$ 0.0501 & 0.5532 $\pm$ 0.0517 \\
+\bottomrule
+\end{tabular}
+\caption{Tuned five-fold classification performance}
+\label{tab:ch5-tuned-performance}
+\end{table}
+
+For tuned LinearSVC, class-wise F1 was 0.5530 $\pm$ 0.0774 for \texttt{Valid}, 0.4779 $\pm$ 0.0678 for \texttt{Suspicious}, and 0.6807 $\pm$ 0.0584 for \texttt{Spam}. The most persistent error was the \texttt{Valid}/\texttt{Suspicious} boundary. Against tuned MultinomialNB, exact two-sided McNemar's test gave $b=38$, $c=52$, and $p=0.1702$; the paired five-fold Macro-F1 t-test gave $t=-3.3587$ and $p=0.0283$. Against tuned LogisticRegression, McNemar's test gave $b=25$, $c=14$, and $p=0.1081$, while the paired t-test gave $t=1.3291$ and $p=0.2546$. The t-test against MultinomialNB is nominally significant, but the five outer-fold training sets overlap, so this result warrants caution. These results do not establish a universal classifier ranking.
+
+The corpus was described as containing Bisaya, Filipino, English, and code-switched text, but it has no per-record language annotations. Therefore, the experiment evaluates the combined corpus and cannot support language-specific effectiveness claims.
+
+\subsection{Specific Objective 3}
+
+\textbf{Objective:} Implement a Human-in-the-Loop (HITL) mechanism that enables continuous improvement of the classification model through administrative feedback.
+
+Operationally, the prototype supports staff verification, a separate reviewer label, clarification events, and human-controlled case progression. For the experimental evaluation, a controlled offline batch replay simulation used curated \texttt{Final matrix label} reference labels. On the untouched Fold 5 evaluation set, the uncertainty-driven sequence increased Macro-F1 from 0.5811 at Round 0 (400 anchor records), to 0.6061 at Round 1 (+20 records), and 0.6224 at Round 2 (+40 cumulative records), an absolute gain of 0.0413. The Round 0 versus Round 2 exact McNemar result was $b=2$, $c=7$, and $p=0.1797$; the correctness difference was not statistically significant at the 0.05 level.
+
+This positive change occurred in one simulated replay and is not evidence of improvement from actual administrative feedback. The added labels were curated reference labels rather than independent barangay-official reviews. Prototype tests also do not constitute an operational retraining study. Objective 3 is supported as a human-verification workflow and offline simulation; continuous learning from real administrative feedback remains unvalidated.
+
+\subsection{Specific Objective 4}
+
+\textbf{Objective:} Evaluate the performance of the proposed system in terms of accuracy, precision, recall, F1-score, and reduction in manual validation workload compared to traditional methods.
+
+The study reports Accuracy, per-class Precision, Recall and F1, and Macro-F1 across the five group folds. For tuned LinearSVC, mean per-class metrics were: \texttt{Valid} Precision 0.5968, Recall 0.5201, F1 0.5530; \texttt{Suspicious} Precision 0.4823, Recall 0.4750, F1 0.4779; and \texttt{Spam} Precision 0.6396, Recall 0.7300, F1 0.6807. The pooled out-of-fold platform slices yielded Macro-F1 of 0.5278 on Reddit ($n=349$) and 0.4308 on non-Reddit ($n=251$). These values describe performance on this curated corpus; they do not estimate staff time saved.
+
+The margin sweep illustrates a review-routing trade-off: at $\tau=0.50$, 75.83\% of records were routed for human review and four \texttt{Valid} records were falsely predicted as \texttt{Spam}; at $\tau=1.00$, 92.17\% were routed for review and there were zero such false-quarantine cases. The threshold is provisional, and these routing percentages are not a manual-only versus classifier-assisted workload comparison. No reviewer-time, queue-completion, or case-turnaround comparison was performed. The classification-performance component of Objective 4 is answered for the saved folds; the workload-reduction component remains unevaluated.
+
+\section{Future Work}
+
+\subsection{Limitations}
+
+The findings are bounded by the release and experimental design. The corpus was purposively curated and balanced rather than sampled to estimate complaint prevalence. Platform composition is associated with the labels: Reddit supplies 191 of 200 \texttt{Spam} records (95.5\%), while the non-Reddit slice contains only nine \texttt{Spam} records. Its lower Macro-F1 (0.4308 versus 0.5278 within Reddit) is descriptive and has limited support for the \texttt{Spam} class. News excerpts may omit surrounding context, so a quotation can appear unanchored or non-civic when the source article contains the missing context.
+
+The full-release feature weights also indicate shortcut risks. \texttt{davao} is strongly positive for \texttt{Spam} and negative for \texttt{Valid}; \texttt{hello} is another high-weight \texttt{Spam} feature. These associations may reflect platform composition or recurring collection templates. They must not be treated as rules for rejecting locally anchored complaints. The corpus has no per-record language annotations, so the study cannot compare Cebuano, Filipino, English, and code-switched performance separately.
+
+The batch replay used curated reference labels as simulated reviewer confirmations; it did not use external barangay-official annotations. No independent annotation-agreement study, multi-barangay field deployment, or controlled user study was conducted. The prototype's four passing tests cover API workflows rather than browser usability or live operations. No manual workload, turnaround-time, or resolution outcome was measured, and platform-slice results do not establish generalization to future reports or unseen platforms.
+
+\subsection{Extensions}
+
+Future work should address these limits through the following studies:
+
+\begin{enumerate}
+  \item \textbf{Record language and location separately.} Add consented per-record language tags for \texttt{Cebuano}, \texttt{Filipino}, \texttt{English}, and \texttt{Code-Switched}. Keep narrative text separate from a structured location field, then test whether location-driven shortcuts persist when the classifier receives narrative text alone.
+  \item \textbf{Evaluate multilingual representations and calibrate routing.} Compare TF-IDF with XLM-RoBERTa and mBERT under the same group-aware folds. Fit Platt scaling or isotonic calibration only within training data, using group-separated calibration records, then select and validate review threshold $\tau$ without using the final evaluation fold.
+  \item \textbf{Run matched model replay curves.} Compare MultinomialNB and LinearSVC from the same anchor set through identical group-separated review batches, with both uncertainty and stratified-random intake. Retain one untouched evaluation set, report Macro-F1 progression and uncertainty intervals, and use paired correctness tests at prespecified comparison points.
+  \item \textbf{Conduct a controlled barangay-office pilot.} After ethics, privacy, and local approvals, compare manual-only intake with classifier-assisted triage in a Davao City barangay office. Retain staff authority in both conditions and measure reviewer time per case, clarification frequency, queue completion, correction rates, and case turnaround. Report pilot findings as usability and workflow evidence, not infer them from offline model scores.
+\end{enumerate}

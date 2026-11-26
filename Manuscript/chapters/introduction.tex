@@ -1,0 +1,60 @@
+\chapter{Introduction}
+
+\section{Background of the Study}
+
+Barangays are the smallest political subdivisions of the Philippines and serve as a local point of contact for community concerns and basic services. Republic Act No. 7160 provides the local-government framework within which barangays carry out community functions and coordinate with higher local-government units \cite{ra7160}. Digital reporting systems can make submissions and case records easier to route and track, but written reports still vary in length, detail, language, and source context. Philippine e-barangay systems have demonstrated different approaches to online services, incident reporting, and local information management \cite{bringula2022,bautista2023,brucal2023,lacasandile2020,laurena2022}.
+
+Complaint narratives from Davao City may contain Cebuano/Bisaya, Filipino, English, and code-switching. A short message, an emotional account, or a news quotation can omit location or incident details that an official needs to assess the report. Text classification can provide a preliminary triage signal, but a class label cannot establish whether an allegation is true, whether a case is within jurisdiction, or whether public work has been completed. Complaint handling therefore requires a workflow in which staff can inspect the original report, request clarification, record their own verification, and determine case status.
+
+This study evaluates a text-only classification pipeline using a curated release of 600 Davao City records. The release contains 200 records in each operational class—\texttt{Valid}, \texttt{Suspicious}, and \texttt{Spam}—from five recorded platforms. It uses only the stored narrative as the model input. The platform, source, and grouping fields are reserved for corpus description and evaluation controls. Prior complaint-classification studies such as LAKSA and JakLapor motivate local evaluation of several classifiers, while also showing why results from other regions and label schemes cannot be treated as Davao performance estimates \cite{madyatmadja2023,intani2022}.
+
+The proposed workflow treats classification as intake support. The model retains its original prediction and version, displays \texttt{Suspicious} to staff as \emph{Needs Human Review}, and does not automatically discard a report. Reviewer labels and case-status events remain separate from model output. This distinction is consistent with the need for accountable complaint handling and privacy-conscious processing under Philippine governance and data-protection frameworks \cite{arta2020,npc2023,ra10173}.
+
+\section{Statement of the Problem}
+
+Barangay complaint channels receive free-text narratives whose language, detail, source, and context can differ. Manual screening remains necessary to determine which reports require staff review, but an automatic label can be misleading when a short or quoted narrative omits context or when words correlate with a platform rather than with the civic meaning of a report. The problem addressed in this study is how an NLP-based classifier and a human-controlled workflow can support preliminary triage of Davao City complaint narratives while preserving official authority and evaluating the classifier against group-separated records.
+
+The study addresses the following questions:
+\begin{enumerate}
+  \item How can a web-based prototype support complaint submission, staff review and clarification, and lifecycle tracking while preserving the original model prediction and the official's separate decision?
+  \item How effectively does TF--IDF with a linear support-vector classifier distinguish the three operational labels on the curated multilingual corpus under group-aware validation, compared with Multinomial Naive Bayes and Logistic Regression?
+  \item What change in held-out performance is observed in a controlled offline batch replay when curated reference-labeled records are added to the training set, and what are the limits of interpreting this simulation as administrative feedback?
+  \item What classification metrics and review-routing trade-offs are observed, and does the available evidence establish a reduction in manual validation workload compared with traditional processing?
+\end{enumerate}
+
+\section{Objectives of the Study}
+
+\subsection{General Objective}
+
+This study aims to develop and evaluate an automated barangay complaint classification system using Natural Language Processing (NLP) and machine learning.
+
+\subsection{Specific Objectives}
+
+\begin{enumerate}
+  \item Develop a web-based barangay complaint system that streamlines the submission, processing, and lifecycle tracking of citizen complaints.
+  \item Evaluate the effectiveness of TF-IDF and Support Vector Machine (SVM) in classifying multilingual complaint text (Bisaya, Filipino, and English) into valid, suspicious, and spam categories.
+  \item Implement a Human-in-the-Loop (HITL) mechanism that enables continuous improvement of the classification model through administrative feedback.
+  \item Evaluate the performance of the proposed system in terms of accuracy, precision, recall, F1-score, and reduction in manual validation workload compared to traditional methods.
+\end{enumerate}
+
+\section{Significance of the Study}
+
+\textbf{Barangay personnel.} A text classifier may help staff prioritize narratives that are incomplete or uncertain for human review. The prototype keeps the model's prediction visible as a preliminary signal and leaves verification, clarification, referral, and case closure to authorized personnel.
+
+\textbf{Residents.} A structured intake and status-history workflow can make the submission and clarification process easier to track. The study does not claim that the prototype is deployed or that it improves service turnaround; these outcomes require a field evaluation.
+
+\textbf{Local-government system designers.} The corpus description, leakage controls, platform-slice analysis, and error review provide a bounded example of how a complaint-triage model can be evaluated before operational use. The class and platform imbalance findings can inform future data collection and interface design.
+
+\textbf{Researchers.} The study documents a balanced, purposively curated 600-record Davao City release, a 478-group validation map, and a controlled replay simulation. Clear separation of curated reference labels from independently verified feedback supports reproducible and appropriately limited claims.
+
+\section{Scope and Limitations}
+
+The active corpus is the clean 600-record release with 200 records per class: \texttt{Valid}, \texttt{Suspicious}, and \texttt{Spam}. The records span Reddit (349), news citizen comments (172), public reviews (52), public forums (19), and Change.org (8). The corpus is purposively curated and class-balanced; it does not estimate the prevalence of complaint types in Davao City. Reddit supplies 191 of the 200 Spam records (95.5\%), and the non-Reddit slice contains only nine Spam records. Platform and label are therefore associated in this release.
+
+The model input is the field \texttt{Original text as stored}; the target is \texttt{Final matrix label}. The other metadata fields do not enter TF--IDF. The saved cross-validation map contains 478 canonical groups and is used to keep records from each recorded source group together across the five evaluation folds. The principal representation is word TF--IDF with unigrams and bigrams, minimum document frequency two, sublinear term frequency, and L2 normalization. The proposed classifier is LinearSVC, compared with MultinomialNB and LogisticRegression.
+
+The corpus includes Bisaya/Cebuano, Filipino/Tagalog, English, and naturally code-switched text, but it has no per-record language annotation. Separate language-specific performance cannot therefore be established. News comments may quote articles without the context needed to interpret the narrative. The results also identify lexical shortcut risks, including the association of \texttt{davao} and \texttt{hello} with Spam; these words are not valid standalone grounds for rejecting a report.
+
+The operational design preserves three distinct records: the model prediction and version, the reviewer's label and reason, and the case-status history. The intended lifecycle is Submitted, Under Review or Clarification, In Progress, and Resolved. The API prototype passed four workflow tests, but no multi-barangay deployment, independent official annotation, usability study, or manual-versus-assisted workload comparison has been conducted.
+
+The batch replay is a controlled offline simulation using curated \texttt{Final matrix label} reference labels, not external barangay officials' reviews. It uses group-separated development records and an untouched held-out fold, but its observed gain does not establish that live administrative feedback improves future classification. The reported review-routing percentages likewise do not measure reduced staff time or completed case outcomes.

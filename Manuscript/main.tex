@@ -1,0 +1,78 @@
+\pdfminorversion=7
+\documentclass[12pt,oneside]{book}
+
+\usepackage[utf8]{inputenc}
+\usepackage[left=1.2in,right=1in,top=1in,bottom=.8in]{geometry}
+\usepackage{parskip}
+\setlength{\parindent}{0.5in}
+\usepackage{emptypage}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{chngcntr}
+\usepackage{longtable}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage[linesnumbered,ruled,vlined]{algorithm2e}
+
+\renewcommand{\contentsname}{Table of Contents}
+\setlength{\emergencystretch}{2em}
+\counterwithin{table}{chapter}
+\counterwithin{figure}{chapter}
+
+\setcounter{tocdepth}{3}
+\makeatletter
+\renewcommand*{\l@section}{\@dottedtocline{1}{1.5em}{2.3em}}
+\renewcommand*{\l@subsection}{\@dottedtocline{2}{3.8em}{3.2em}}
+\renewcommand*{\l@subsubsection}{\@dottedtocline{3}{7em}{4.1em}}
+\renewcommand*{\l@figure}{\@dottedtocline{1}{1.5em}{2.8em}}
+\let\l@table\l@figure
+\makeatother
+\usepackage[hidelinks,linktoc=all,bookmarksnumbered,hypertexnames=false]{hyperref}
+
+\begin{document}
+\cleardoublepage
+\begin{titlepage}
+  \begin{center}
+    \includegraphics[width=1.5in]{figs/addu.pdf}\\
+    \vspace{1cm}
+    {\huge An NLP-Based Complaint Classification System for Barangay Reporting\\with Human-in-the-Loop Learning\par}
+    \vspace{0.8in}
+    {\large Lawrence B. Gonzaga\\Warren Dominic S. Badong\par}
+    \vspace{1in}
+    ATENEO DE DAVAO UNIVERSITY\\
+    SCHOOL OF ARTS AND SCIENCES\\
+    DAVAO CITY, PHILIPPINES\\
+    \vspace{1in}
+    November 2026
+  \end{center}
+\end{titlepage}
+
+\frontmatter
+\chapter*{Acknowledgment}
+\phantomsection
+\addcontentsline{toc}{chapter}{Acknowledgment}
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\mainmatter
+\chapter*{ABSTRACT}
+\thispagestyle{empty}
+This study evaluates an NLP-based complaint-classification pipeline and human-verification workflow for barangay reporting using a curated 600-record Davao City corpus with 200 records in each of three labels: \texttt{Valid}, \texttt{Suspicious}, and \texttt{Spam}. Five-fold \texttt{StratifiedGroupKFold} evaluation used 478 canonical source groups, with fold-local TF-IDF fitting and no group overlap between training and validation sets. Tuned Multinomial Naive Bayes obtained the highest mean Macro-F1 (0.5950 $\pm$ 0.0543); tuned LinearSVC obtained 0.5705 $\pm$ 0.0536, and tuned Logistic Regression obtained 0.5532 $\pm$ 0.0517. The proposed LinearSVC was also examined with exact McNemar comparisons and paired five-fold tests. A controlled offline batch replay using curated reference labels increased held-out Macro-F1 from 0.5811 at Round 0 to 0.6224 at Round 2, a 0.0413 gain; this was a simulation, not an evaluation with external barangay-official annotations. The API prototype preserves model predictions separately from reviewer labels and case status, and its four workflow tests passed. The corpus results and prototype checks do not establish real-world deployment effectiveness, reduced staff workload, or independently verified labels.
+
+\noindent\textbf{Keywords:} Natural Language Processing, TF-IDF, LinearSVC, Human-in-the-Loop, Barangay Governance
+
+\clearpage
+\pagenumbering{arabic}
+\include{chapters/introduction}
+\include{chapters/literature_review}
+\include{chapters/methodology}
+\include{chapters/results_and_discussion}
+\include{chapters/conclusions_and_recommendations}
+
+\bibliographystyle{acm}
+\bibliography{references}
+\end{document}
